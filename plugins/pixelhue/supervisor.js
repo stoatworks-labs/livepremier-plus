@@ -51,7 +51,7 @@ import { toAwj } from '../../src/core/paths.js';
 import {
   businessModel, readIntent, writesFor, tbarWrites, Selection, commandName, CONSOLE_MODELS,
   linkFor, silentNote, MIDI_BINDINGS, readMidi, midiWrite, layerParam,
-  stepLayer, companionLocation, backupRequest, SILENT_KEY_MODES, COMMAND, TAKE_CUT_MODES, takeCutNote, consoleModel,
+  stepLayer, companionLocation, backupRequest, SILENT_KEY_MODES, COMMAND, TAKE_CUT_MODES, takeCutNote, consoleModel, AREA,
 } from './core.js';
 import {
   mappedIntent, controlForKeyMode, controlById, actionOf, intentOf, resolvedMap,
@@ -120,6 +120,9 @@ export class PixelhueSupervisor extends EventEmitter {
   #controls = new Map();
   #settings = {};
   #silentKeys = new Map();
+  /* keyCode → keyMode for page 0 of the console's function areas, from its own
+     key map: what the mapping page draws a U5's function block from (`layout.js`). */
+  #keyModes = null;
   #keyDownAt = new Map();
   #lastCommandAt = 0;
   #lastInput = null;
@@ -236,6 +239,7 @@ export class PixelhueSupervisor extends EventEmitter {
     this.#sourceKind = 'LIVE';
     this.#locked = false;
     this.#keys = new Map();
+    this.#keyModes = null;
     this.#lastPress = null;
     this.#gridView = initialGridView();
     this.#gridDrawn = new Map();
@@ -1108,15 +1112,18 @@ export class PixelhueSupervisor extends EventEmitter {
       const json = await this.#link.keyMap(model.modelId);
       const keys = new Map();
       const takeCut = new Map();
+      const modes = {};
       for (const area of (json.data && json.data.areaList) || []) {
         for (const k of area.keyList || []) {
           const control = SILENT_KEY_MODES[k.keyMode] && controlForKeyMode(k.keyMode);
           if (control) keys.set(Number(k.keyCode), control.id);
           if (TAKE_CUT_MODES[k.keyMode]) takeCut.set(Number(k.keyCode), TAKE_CUT_MODES[k.keyMode]);
+          if (Number(area.areaType) === AREA.custom && Number(k.pageIndex) === 0) modes[Number(k.keyCode)] = Number(k.keyMode);
         }
       }
       this.#silentKeys = keys;
       this.#takeCutKeys = takeCut;
+      this.#keyModes = modes;
     } catch (err) {
       this.#note({ kind: 'error', error: `reading the console's key map: ${err.message}` });
     }
@@ -1419,6 +1426,7 @@ export class PixelhueSupervisor extends EventEmitter {
       history: this.history.slice(0, 12),
       map: resolvedMap(this.#current().pixelhueMap),
       keys: Object.fromEntries(this.#keys),
+      keyModes: this.#keyModes,
       lastPress: this.#lastPress,
       /* A mini's key grid, and whether this console has ever reported TAKE / CUT. */
       grid: this.#grid ? {

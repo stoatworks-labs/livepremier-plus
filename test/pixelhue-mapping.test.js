@@ -15,7 +15,7 @@ import {
   normaliseMap, actionOf, resolvedMap, intentOf, validAction, legendOf, LIVE_MULTIVIEWER_PATHS,
 } from '../plugins/pixelhue/mapping.js';
 import { readIntent, midiWrite, ENCODER_STEP, COMMAND, SILENT_KEY_MODES, normalisePixelhue } from '../plugins/pixelhue/core.js';
-import { U5 } from '../plugins/pixelhue/layout.js';
+import { U5 as U5_V1, U5_V3, u5LayoutFor } from '../plugins/pixelhue/layout.js';
 import { NLC } from '../src/core/dialect.js';
 
 const strip = (i) => {
@@ -141,7 +141,7 @@ test('faders and encoders follow the map', () => {
   assert.equal(op.value, 56, 'opacity moves 2 a detent');
 });
 
-test('the U5 drawing: every key once, every mapped key a real control, nothing overlapping', () => {
+for (const U5 of [U5_V1, U5_V3]) test(`the U5 drawing (${U5.firmware}): every key once, every mapped key a real control, nothing overlapping`, () => {
   const keys = U5.keys;
   assert.equal(new Set(keys.map((k) => k.key)).size, keys.length, 'a key code drawn twice');
   assert.equal(keys.length, 87, 'the virtual U5 has 91 key elements, four of them section bars');
@@ -166,4 +166,38 @@ test('the U5 drawing: every key once, every mapped key a real control, nothing o
     ...U5.elsewhere,
   ]);
   for (const c of KEY_CONTROLS) assert.ok(reachable.has(c.id), `${c.id} is on no key and in no list`);
+});
+
+/*
+ * Page 0 of the function areas as a U5's own UCenter served them
+ * (`GET key/active-custom?deviceModel=29701`), V3.0.0.T3 headless in a VM,
+ * 2026-12-10. V1.8.0.T6 served `ROLE_KEYS_V1`'s the same way.
+ */
+const SERVED_V3 = {
+  73: 122, 74: 112, 75: 113, 76: 111, 89: 123, 90: 184, 91: 110, 92: 109,
+  77: 108, 78: 107, 79: 150, 93: 151, 94: 121, 95: 120,
+  105: 114, 106: 118, 107: 119, 121: 116, 122: 117, 123: -1, 124: 106, 125: 153, 127: 154,
+};
+const SERVED_V1 = { ...SERVED_V3, 74: 123, 76: 112, 89: 111, 90: 110, 91: 109, 92: 121, 79: 120, 93: 150, 94: 151, 95: -1 };
+const drawnAs = (layout, key) => { const k = layout.keys.find((x) => x.key === key); return k.control || k.label; };
+
+test('firmware V3.0.0 moved ten of a U5’s function keys, and the drawing follows the console’s own key map', () => {
+  assert.equal(u5LayoutFor(SERVED_V1), U5_V1);
+  assert.equal(u5LayoutFor(SERVED_V3), U5_V3);
+  const moved = U5_V1.keys.filter((k) => drawnAs(U5_V1, k.key) !== drawnAs(U5_V3, k.key)).map((k) => k.key);
+  assert.deepEqual(moved.sort((a, b) => a - b), [74, 76, 79, 89, 90, 91, 92, 93, 94, 95]);
+  assert.deepEqual([74, 76, 89, 90, 91, 92, 79, 93, 94, 95].map((k) => drawnAs(U5_V3, k)),
+    ['mvr', 'CTRL', 'DEL', 'LOAD TO PGM', 'pgmEdit', 'matchPGM', 'swap', 'time', 'lockPanel', 'LOCK T-BAR']);
+  /* TAKE, CUT, the buses and the cluster did not move. */
+  for (const k of [125, 127, 73, 75, 77, 78, 0, 32, 64, 96, 105]) assert.deepEqual(U5_V3.keys.find((x) => x.key === k), U5_V1.keys.find((x) => x.key === k));
+});
+
+test('a customised layout is drawn as the console has it; no key map, or another console’s, is no drawing', () => {
+  const custom = u5LayoutFor({ ...SERVED_V3, 95: 109, 92: 999 });
+  assert.equal(custom.firmware, 'console');
+  assert.equal(drawnAs(custom, 95), 'matchPGM');
+  assert.equal(drawnAs(custom, 92), '?', 'a mode this app has no name for');
+  assert.equal(custom.keys.length, 87);
+  assert.equal(u5LayoutFor(null), null);
+  assert.equal(u5LayoutFor({ 255: 154, 253: 153 }), null, 'a U5 Pro’s map names none of a U5’s keys');
 });

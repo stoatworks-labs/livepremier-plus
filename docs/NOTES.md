@@ -78,6 +78,25 @@ SOURCE BACKUP is refused on Midra and Alta with the reason: their inputs have no
 `backup` node in either bundle's input object; the card's ⋮ is plug, Setup, Freeze, Capture).
 Neither key has been pressed on a console.
 
+## Pixelhue firmware V3.0.0 checked (2026-12-10, unreleased)
+
+Pixelhue's V3.0.0 (U5, U5 Pro, PixelFlow; out 2026-12-02) does not break the console link. Checked on
+the packages' own UCenter, headless in the Windows VM, with V1.8.0 beside it as the control: same
+socket, routes and command numbers, and a U5 Pro's reported every injected press as before. Never on a
+console; the U5 mini's V3.0.0 image is downloaded and unopened. `docs/PIXELHUE.md`, "Firmware V3.0.0",
+has all of it.
+
+- **Ten of a U5's function keys moved on V3's default layout**, so the mapping page's drawing was
+  wrong for it. `layout.js` now holds both defaults and `u5LayoutFor` draws a connected U5 from its own
+  key map (the supervisor's new `keyModes`, page 0 of the function areas); with none connected it is
+  V3's.
+- ⚠️ **Always run the old firmware beside the new in that rig.** Five console-suite failures looked like
+  V3's until V1.8.0 failed the same way: a headless U5 (not Pro) reports no injected press at all, and
+  three tests fail headless on either.
+- The packages are in `~/Downloads/pixelflow-v3.0.0/`, unpacked under pixelhue-re `work/v3/`; the VM
+  sandboxes are `C:\pixelhue-v3` (U5), `C:\pixelhue-prov3` (U5 Pro) and `C:\pixelhue-u5-180` (the
+  U5 control), with the probe and logs in `~/Downloads/_pixelhue-vm-transfer/u5v3/rig/`.
+
 ## A U5 mini's own TAKE and CUT: this app as its switcher (2026-11-06, unreleased)
 
 A mini sends TAKE, CUT, the T-bar and its function keys only to the Pixelhue switcher it is bound

@@ -28,7 +28,7 @@
  * owns neither.
  */
 
-import { U5, BUS_WHAT } from './layout.js';
+import { U5_V3, u5LayoutFor, BUS_WHAT } from './layout.js';
 import {
   KEY_ACTIONS, PARAM_ACTIONS, controlById, actionsFor, actionOf, legendOf, describeAction, normaliseMap,
 } from './mapping.js';
@@ -49,7 +49,10 @@ const COMMAND_NAME = Object.fromEntries(Object.entries(COMMAND).map(([k, v]) => 
  */
 export function createMapPage({ ctx, settings, live, put }) {
   const { h, panel, note } = ctx.kit;
-  const layout = U5;
+  /* The newest firmware's default until a console says otherwise; `render`
+     redraws it from a connected U5's own key map, which is right on V1.8.0,
+     on V3.0.0 and on a layout somebody has customised. */
+  let layout = U5_V3;
   const state = {
     selected: null,           // { key } | { control } | { motion } | { tbar: true }
     clusterPage: 0,
@@ -459,10 +462,11 @@ export function createMapPage({ ctx, settings, live, put }) {
 
   function render() {
     styles();
-    followPress();
-    const now = Date.now();
     const info = live();
     const s = settings();
+    layout = ((!s.pixelhueModel || s.pixelhueModel === 'u5') && u5LayoutFor(info && info.keyModes)) || U5_V3;
+    followPress();
+    const now = Date.now();
     const link = info && info.link;
     const changed = Object.keys(s.pixelhueMap || {}).length;
 
@@ -493,6 +497,13 @@ export function createMapPage({ ctx, settings, live, put }) {
     if (!s.pixelhueEnabled) {
       notes.push(note('info', 'The console link is off (Preconfig ▸ LivePremier Plus → Pixelhue panel). The mapping can be '
         + 'edited now and takes effect when it is on; the buses fill in once a console is connected.'));
+    }
+    if (!s.pixelhueModel || s.pixelhueModel === 'u5') {
+      notes.push(note('info', layout === U5_V3 && !(info && info.keyModes)
+        ? 'The function keys are drawn where firmware V3.0.0 puts them by default. V3.0.0 moved ten of them, so a '
+          + 'console on V1.8.0 has them elsewhere until it is connected: the drawing then follows its own key map. '
+          + 'Either way the mapping is by function, not by key.'
+        : `The function keys are drawn from this console’s own key map${layout.firmware === 'console' ? ' (a custom layout)' : ` (the ${layout.firmware} default)`}.`));
     }
     if (s.pixelhueModel && s.pixelhueModel !== 'u5') {
       notes.push(note('info', 'Drawn as a U5. The mapping is by function, not by key, so it holds on a U5 Pro and '

@@ -18,8 +18,11 @@
 > ([A U5 mini's key grid](#a-u5-minis-key-grid)). On 2026-11-06 the mini's own
 > firmware, in a VM, was bound to this app as its switcher, and its own TAKE and
 > CUT reached a stand-in LivePremier — the VM only, never a mini on a desk
-> ([A U5 mini's own TAKE and CUT](#a-u5-minis-own-take-and-cut-preview)). Turn it
-> on in rehearsal, not in a show.
+> ([A U5 mini's own TAKE and CUT](#a-u5-minis-own-take-and-cut-preview)). On
+> 2026-12-10 firmware V3.0.0's own UCenter, a U5's and a U5 Pro's, was run
+> headless in a VM and driven by this app as V1.8.0's had been: nothing in it
+> broke, and ten of a U5's function keys have moved
+> ([Firmware V3.0.0](#firmware-v300)). Turn it on in rehearsal, not in a show.
 
 A Pixelhue U5, U5 Pro or U5 mini is an **event controller**: a console built
 for Pixelhue's own switchers. This makes one drive an Analog Way LivePremier
@@ -222,10 +225,19 @@ something that is not a take time, the supervisor acts on the first repeat of a
 hold and drops the rest: TIME mapped to TAKE takes once, not eight times a
 second.
 
-⚠️ **The drawing is a U5's default layout** (from PixelFlow's virtual U5). A U5
-Pro or U5 mini is mapped by the same table — it is by function — but drawn as
-a U5 until their layouts are added. Controls a U5's default layout has no key
-for (FULL SCREEN, LAYER TOP / BOTTOM, CUTOUT) are listed under the drawing.
+⚠️ **The drawing is a U5** (from PixelFlow's virtual U5). A U5 Pro or U5 mini
+is mapped by the same table — it is by function — but drawn as a U5 until their
+layouts are added. Controls a U5's default layout has no key for (FULL SCREEN,
+LAYER TOP / BOTTOM, CUTOUT) are listed under the drawing.
+
+**Which function is on which key is the firmware's, and V3.0.0 moved ten of
+them** ([Firmware V3.0.0](#firmware-v300)). So the function block is drawn from
+the connected U5's own key map (`GET key/active-custom`, which the supervisor
+already reads for MVR and SOURCE BACKUP, and now passes on as `keyModes`): right
+on V1.8.0, on V3.0.0, and on a layout somebody has customised in PixelFlow. A
+key whose function this app has no name for is drawn `?`. With no U5 connected
+it is V3.0.0's default, and the page says which it has drawn. `layout.js` holds
+both defaults (`U5`, `U5_V3`) and `u5LayoutFor`.
 
 ---
 
@@ -737,7 +749,90 @@ worth doing.
 
 ---
 
+## Firmware V3.0.0
+
+Pixelhue released V3.0.0 on 2026-12-02 (PixelFlow, U5, U5 Pro; the U5 mini's on
+12-03), with one version number across the range from here on. Checked on
+2026-12-10 against the packages themselves, `PixelFlow_u5_V3.0.0.zip` and
+`PixelFlow_u5pro_V3.0.0.zip`: read, then each one's own `ucenter_win.exe`
+(V3.0.0.T3) run headless in the Windows VM as V1.8.0's was
+(pixelhue-re `docs/console-rig.md`), with V1.8.0.T6 run beside it as the
+control. **Not on a console, and the U5 mini's V3.0.0 image was not opened.**
+
+**Nothing this app relies on changed.**
+
+- The socket (`/unico/v1/ucenter/ws`, `client-type=5`), the frame format and
+  every REST route this app calls are in the V3 service; no JSON field it reads
+  or writes was removed. Nothing arrived that the codec could not read.
+- All 51 commands in `COMMAND` keep their numbers in PixelFlow V3's own enums.
+- A U5 Pro's V3 UCenter took this app's model (`data-change` answered `ok`),
+  labelled its keys from it, and reported each injected press exactly as
+  V1.8.0 did: screen 101 / 103, layer 201, input 300, preset 401, TAKE 531,
+  CUT 532, MATCH PGM 529, PGM EDIT 530, FTB 518, FRZ 517, SWAP 533, TIME 509,
+  SIGNAL SOURCE 587, SWITCH DEVICE 586, identities as published.
+- The console suite (`1-link`, `2-keys`, `LPP_CONSOLE_MODEL=u5pro`) against that
+  service and LivePremier Simulator 6.2.73: 22 passed, 3 failed. The same
+  three fail against V1.8.0 in this rig (below), so they are the rig's.
+- A U5's (not Pro) V3 UCenter connected, took the model and drew it from
+  position 1 of every bus. Its key presses could not be tried: see the rig.
+
+**What did change.**
+
+- **Ten of a U5's function keys moved** on the default layout
+  (`key_small.xml`). The mapping is by function, so each still does what it is
+  mapped to; only the drawing had to follow.
+
+  | key | V1.8.0 | V3.0.0 |
+  |---:|---|---|
+  | 74 | DEL | MVR |
+  | 76 | MVR | CTRL |
+  | 89 | CTRL | DEL |
+  | 90 | PGM EDIT | LOAD TO PGM |
+  | 91 | MATCH PGM | PGM EDIT |
+  | 92 | LOCK PANEL | MATCH PGM |
+  | 79 | LOCK T-BAR | SWAP |
+  | 93 | SWAP | TIME |
+  | 94 | TIME | LOCK PANEL |
+  | 95 | *unbound* | LOCK T-BAR |
+
+  A U5 Pro's moved too (`key_big.xml`: MVR 132, MEDIA 134, LOAD TO PGM 146,
+  PGM EDIT 148, MATCH PGM 150, COMPANION 183, LOCK PANEL 222, LOCK T-BAR 223;
+  key 167 is now unbound). Whether updating a console that already has a
+  layout stored replaces it is not known: these are the defaults a fresh
+  database gets.
+- **LOAD TO PGM is new** (key mode 184) and reports command `592`, which is
+  noted in the history and ignored. Modes 185 test pattern (`593`), 186 shift
+  (`594`) and 187 area switch (`595`) are defined too, on no default key of a
+  U5 or U5 Pro.
+- **A layer key reports on release now**, as a screen key always has
+  (`key_function.xml`, mode 101: Operation 0 became 2). A tap still reports
+  `201` (or `200` on an empty key). Held past 1.5 s it reported `201` on
+  V1.8.0 and reports nothing on V3.0.0; the table gives a held layer key the
+  new command `204` (PixelFlow's `layerEnable`) in some states, which this app
+  would note and ignore.
+- PixelFlow V3.0.0 and a U5 / U5 Pro on V3.0.0 refuse a P80 or Q8 on older
+  firmware (the release notes). That is between Pixelhue's own devices and
+  does not touch a console driving a LivePremier.
+
+**The rig's own limits, found on the way** (both firmwares alike):
+
+- A **U5's** headless UCenter (`hasHardWare: false`) reports no command for an
+  injected press, bus key or function key. A U5 Pro's reports them all. So a
+  U5's presses rest on the U5 Pro run and on the two sharing one
+  `key_function.xml`.
+- `1-link`'s bus-width check counts every page of a bus (14 on a U5, 30 on a
+  U5 Pro, against a `busWidth` of 8), and `2-keys`' LOCK PANEL hold and
+  long-press deselect time out headless. All three fail on V1.8.0 as well.
+- The V1.8.0 control run of `2-keys` was the flakier of the two: the headless
+  service now and then reports `deviceSelect` (0) and drops the model.
+
+---
+
 ## Known gaps
+
+- **Firmware V3.0.0 has not met this app on a console.** Its UCenter has, in a
+  VM ([Firmware V3.0.0](#firmware-v300)); a U5 mini's V3.0.0 has not been
+  looked at at all, and the mini is the one console anybody has tried.
 
 - **A U5 mini's own keypad, TAKE and CUT do nothing on their own.** The one
   real mini to try this refused the U5's socket path (2026-10-22); on the
