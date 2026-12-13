@@ -122,6 +122,9 @@ than something bolted on.
 - **Timer Image** *(preview, off by default, Midra 4K and Alta 4K)*: one of the switcher's timers,
   or a Stagetimer room's, drawn as a picture every second into a screen's Foreground Image, so a
   Pulse can put a timer on air like a logo.
+- **Remembered Screens / Aux. filter:** the screens and auxes you hide with the chips on
+  Screens / Aux. stay hidden when the page reloads, kept per switcher. Press ALL to forget. On by
+  default.
 - **Slow-link thumbnails:** a source thumbnail keeps its last picture until the next has finished
   arriving, so a browser on a slow link (a tablet over Remote access) still draws them. On by
   default; on a LAN nothing changes.
@@ -392,6 +395,7 @@ output: where what you'd see is the point, that's said.
 | grandMA3 | Preview | grandMA3 onPC against the simulator; no wing or desk. |
 | Desk (control surface) | In development | No desk exists yet; a pretend controller only. |
 | Thumbnails over a slow link | Tested | A C mini's test patterns through a 400 KB/s link: every input drawn every few seconds, where none was before. Not yet a frame on a LAN with Tailscale on. |
+| Remembered Screens / Aux. filter | Preview | The LivePremier simulator in Chromium: hidden chips back after a reload, after a reload on another page, and cleared by ALL. Not yet a real frame, a Midra 4K or Safari. |
 | Slow-link thumbnails | Preview | Chromium against the simulator through a 400 KB/s link to the browser, with stand-in 107 KB pictures: 32 inputs redrawn every nine or ten seconds, where none was before. Not yet an iPad, Safari or a real tailnet. |
 | Thumbnail relay | Tested | A C mini: its output pictures went out at a hundredth of the bytes. |
 | Multiviewer thumbnails | Preview | Its test pattern on a C mini's real multiviewer layout; no real capture or stream yet. |

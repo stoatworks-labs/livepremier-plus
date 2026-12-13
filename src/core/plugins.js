@@ -489,6 +489,17 @@ export const BUILTINS = [
     client: 'client.js'
   },
   {
+    id: 'screen-filter-memory',
+    name: 'Remembered Screens / Aux. filter',
+    where: 'The Screens / Aux. chips on Screens / Aux.',
+    description: 'The screens and auxes you hide with the chips on Screens / Aux. stay hidden after the page reloads — a tab the browser put to sleep, a dropped connection, F5 — kept per switcher. ALL clears it.',
+    requires: { capabilities: ['screens'] },
+    /* On by default: it presses only the vendor's own page-state chips,
+       which no other client sees, and never writes to the switcher. */
+    server: 'server.js',
+    client: 'client.js'
+  },
+  {
     id: 'thumbnail-hold',
     name: 'Slow-link thumbnails',
     where: 'Every source thumbnail',

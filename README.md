@@ -237,6 +237,9 @@ bolted on afterwards:
   and moves the switcher hasn't got, like a wipe across a whole screen), and **Aux backgrounds**
   (a still or an input on an aux's background). Layer Lock's take-only gets its own time and
   effect too. For a simulator or a spare box, not a show.
+- **Remembered Screens / Aux. filter**: the screens and auxes you hide with the chips on
+  Screens / Aux. stay hidden when the page reloads (a tab the browser put to sleep, a dropped
+  connection, F5), kept per switcher. ALL clears it. On by default.
 - **Slow-link thumbnails**: a source thumbnail keeps its last picture until the next has finished
   arriving, instead of starting again every second, so a browser on a slow link (a tablet over
   Remote access) still draws them. On the simulator behind a 400 KB/s link, 32 inputs went from
