@@ -323,7 +323,7 @@ most of it: everything bar the VPU Map, Matrix Routing, Audio Matrix, Mosaic inp
 Map and Surfaces, and the pages that hang under Virtual RC400T (MIDI Mapping, Speed Editor, Pixelhue
 Mapping), which that platform's sidebar doesn't have. [Platforms](#platforms) has the detail.
 
-> **Status: field testing, v0.20.0.** [Feature status](docs/USER-GUIDE.md#feature-status) in the
+> **Status: field testing, v0.21.0.** [Feature status](docs/USER-GUIDE.md#feature-status) in the
 > user guide says, feature by feature, what has met real hardware and what hasn't. The panels
 > render inside a real Web RCS session and the
 > device store mirrors live. Both are verified through this proxy against LivePremier Simulator
@@ -457,6 +457,18 @@ Mapping), which that platform's sidebar doesn't have. [Platforms](#platforms) ha
 > things only hardware could show: with *preset toggle* off, a take passes `COPY_FROM_x` after
 > its effect, so the settle is takeTime plus ~250 ms, and `isLoading` is a real 30 ms window
 > where the simulator's is zero. `docs/NOTES.md` has the rest.
+>
+> **0.21.0 (2026-12-13).** One new plugin, on by default, and fixes from a Pulse 4K field test.
+> **Remembered Screens / Aux. filter**: the screens and auxes you hide with the chips on Screens /
+> Aux. stay hidden when the page reloads (a tab the browser put to sleep, a dropped connection,
+> F5), kept per switcher; ALL clears it. It only changes what your browser shows. Proven on the
+> simulator in Chromium, not yet a real frame or Safari. From the Pulse 4K: a Pulse with screens
+> disabled in its preconfig took a Recall and Take to them and both stuck mid-transition until a
+> reboot, so the Console now refuses a Recall, Take, Set or Store to a screen that isn't in
+> service, and a Recall of an empty memory; OSC asks the switcher first and refuses on a no. OSC
+> input no longer hangs when its port is taken, and two quick saves on the settings page no longer
+> start a plugin twice. The Pixelhue U5 drawing follows firmware V3.0.0's moved keys (checked
+> against V3's own software, not a console).
 >
 > **0.20.0 (2026-11-27).** One new plugin, a preview and off until you switch it on. **Maschine
 > MK3** drives the switcher from a Native Instruments Maschine MK3 plugged into this machine, with

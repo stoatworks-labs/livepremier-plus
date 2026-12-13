@@ -191,6 +191,11 @@ connection of their own when they act, which is worth knowing, because the switc
 > Speed Editor**, all proven on the simulator (and emulated decks and panels) only. None had met
 > real hardware at 0.15.0; the Speed Editor met a real panel in 0.16.0, below.
 >
+> **0.21.0 remembers the Screens / Aux. filter, and refuses what stuck a Pulse.** The screens and
+> auxes you hide on Screens / Aux. stay hidden across a reload, per switcher (simulator only so
+> far). The Console and OSC now refuse a take or recall to a screen that isn't in service, and a
+> recall of an empty memory, after a Pulse 4K stuck two disabled screens mid-transition.
+>
 > **0.20.0 adds the Maschine MK3.** [Maschine MK3](#maschine-mk3-preview-off-by-default) drives
 > the switcher from a Native Instruments Maschine MK3, with no browser open, its two screens saying
 > what every key and knob does. It has met a pretend panel and a pretend switcher only: no real
@@ -335,7 +340,7 @@ connection of their own when they act, which is worth knowing, because the switc
 
 ## Feature status
 
-Where each feature stands, as of 0.20.0. Three words, used the same way everywhere:
+Where each feature stands, as of 0.21.0. Three words, used the same way everywhere:
 
 - **Tested**: run on the real hardware it's for (a LivePremier frame, or the panel, network or
   program it talks to), every write read back from the switcher, and it did what this guide
