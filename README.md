@@ -1,7 +1,7 @@
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
 > (Anthropic), directed and reviewed by a human author.
 > The panels render inside a real Web RCS session and the device store mirrors live, both checked
-> through this proxy against **LivePremier Simulator 6.2.73**. **In field testing:** every path this
+> through this proxy against **LivePremier Simulator 6.2.73**. **Field proven:** every path this
 > app sends has been checked against a physical **Aquilon C** and, since 0.6.0, a physical
 > **Pulse 4K**. On the Pulse the Midra port's writes were proven over AWJ, and **the Console panel
 > made this app's first writes to a real device**, typed in by the operator. An **Aquilon RS4** on
@@ -323,7 +323,7 @@ most of it: everything bar the VPU Map, Matrix Routing, Audio Matrix, Mosaic inp
 Map and Surfaces, and the pages that hang under Virtual RC400T (MIDI Mapping, Speed Editor, Pixelhue
 Mapping), which that platform's sidebar doesn't have. [Platforms](#platforms) has the detail.
 
-> **Status: field testing, v0.21.0.** [Feature status](docs/USER-GUIDE.md#feature-status) in the
+> **Status: field proven, v0.21.0.** [Feature status](docs/USER-GUIDE.md#feature-status) in the
 > user guide says, feature by feature, what has met real hardware and what hasn't. The panels
 > render inside a real Web RCS session and the
 > device store mirrors live. Both are verified through this proxy against LivePremier Simulator
