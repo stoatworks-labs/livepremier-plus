@@ -39,6 +39,8 @@ OSC feedback, proven with grandMA3 onPC and the simulator, no wing.
 - **Pulse 4K** (3.3.10, 2026-09-12/13): the Midra port's whole write vocabulary by a harness, 39
   checks, then the **Console's own lines typed by the operator**, the first panel writes to a real
   device.
+- **Pulse 4K again** (3.3.10, **2026-12-13, a live show, 0.20.0**): the Console stuck two disabled
+  screens mid-transition until a reboot. "Pulse 4K field test" below.
 - **Speed Editor** (2026-09-25): a real panel over USB through the device host.
 - **Aquilon RS4** (`NLC_RS4`, 6.1.60, 2026-10-16): read-only pulls of the store, and **one preview
   opacity written by the Layer tab** and put back, both read over AWJ. Hardware is ask-first.
@@ -77,6 +79,47 @@ payload, the page half on the Midra simulator went from Screens / Aux. to LIVE �
 SOURCE BACKUP is refused on Midra and Alta with the reason: their inputs have no backup (no
 `backup` node in either bundle's input object; the card's ⋮ is plug, Setup, Freeze, Capture).
 Neither key has been pressed on a console.
+
+## Pulse 4K field test: the Console wrote to screens that were switched off (2026-12-13, unreleased)
+
+LPP 0.20.0 (main 07bd94a) on a live show against a **Pulse 4K** (mng, 3.3.10) at 192.168.2.140.
+Screens 2-4 were disabled in the applied preconfig
+(`preconfig/status/stateList/items/CURRENT/screenList/items/<n>/pp/enable: false`).
+
+- **The Console sent a Recall and a Take to Screen 2 and a Take to Screen 3, and the Pulse accepted
+  all three.** Both screens stuck mid-transition (`EFFECT_FROM_DOWN`, the recall's `isLoading: true`)
+  until a reboot after the show. Mynah compiles for every screen and aux the platform numbers; only
+  the store knows which are in service. ⚠️ **A Midra does not refuse a write to a disabled screen —
+  it wedges.** The Console now refuses a Recall, Take, Set or Store whose target (its own, or the
+  sticky scope) the dialect says is not `isUsed`, in the Variables plugin's words ("S3 is not in
+  service on this switcher"), before Enter and on it (`refusal` in `plugins/console/panel.js`). The
+  OSC input had the same gap and asks the switcher over AWJ (`serviceProbe` in `core/dialect.js`:
+  the applied preconfig on mng, the group's `isUsed` on nlc), remembered for 2 s; only an explicit
+  no refuses.
+- **A Recall of an empty memory went out with no warning.** Refused now when the store says the slot
+  is not `isValid`, as the Memories panel already disables it. Over OSC it is still sent.
+- **OSC input hung after its first enable raised EADDRINUSE.** `start()` resolved only in the bind
+  callback, so a failed bind never settled and the plugin's apply queue waited on it for ever: every
+  later OSC setting (a new port included) was ignored until LPP restarted. `start()` now rejects with
+  the socket's error and the log says another program holds the port.
+- **Why EADDRINUSE: not reproduced from LPP's own code.** The suspicion was two overlapping applies.
+  Inside one plugin the queue rules that out, and two of the listener's sockets never collide: both
+  set `reuseAddr`, which on macOS is SO_REUSEPORT, so the second bind succeeds (checked on the
+  shipped Node 22.23.4 / libuv 1.51.0 and on Node 26). EADDRINUSE needs a holder that did not ask for
+  reuse — another program on the show machine (8000 is TouchOSC's default too). The field log was
+  not on this Mac, so which one is unknown.
+- **But overlapping applies were real, one level up.** Two settings saves close together ran two
+  `sync()`s side by side, and a plugin switched on by both started twice (`on` is set only once
+  `activate` resolves). The first life was never disposed: for OSC input, a second socket on the
+  port that kept receiving and firing takes after the plugin was switched off. Reproduced with the
+  real plugin host; `sync()` now runs one at a time.
+- **Variables `define(name, null)`** kept the text "null" ("unexpected character" on evaluation);
+  it deletes the variable now.
+
+Tests for each (`console`, `osc`, `plugin-host`, `variables`). The live suite's Console, OSC,
+memories, services and proxy files were rerun on the 6.2.73 simulator; the Midra simulator was not
+running. **Nothing here has met the Pulse again.** Not yet followed up: `server/console-switcher.js`
+reads `takeStatus(id, 'isUsed')` on mng too, which is the transition node, not the preconfig.
 
 ## Pixelhue firmware V3.0.0 checked (2026-12-10, unreleased)
 

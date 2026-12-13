@@ -81,7 +81,11 @@ export default function activate(ctx) {
         log: ctx.log
       });
       await osc.start();
-    }).catch((err) => ctx.log(`the OSC listener could not start: ${err.message}`));
+    }).catch((err) => ctx.log(`the OSC listener could not start: ${err.message}${err.code === 'EADDRINUSE'
+      /* Two of this listener's own sockets share a port (both ask for reuse);
+         only a socket that does not — another program — refuses one. */
+      ? ` — another program on this machine holds UDP ${err.port ?? 'that port'}; quit it or pick another port`
+      : ''}`));
     return queue;
   };
 

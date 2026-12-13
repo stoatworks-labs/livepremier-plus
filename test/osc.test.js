@@ -16,7 +16,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { decode, createOscServer } from '../server/osc.js';
+import { decode, createOscServer, createOscDispatcher, destinationOf } from '../server/osc.js';
+import activateOscInput from '../plugins/osc-input/server.js';
 import { exchange } from '../server/awj.js';
 import { PARAMS, PROVENANCE, paramsFor } from '../src/core/osc-dictionary.js';
 import { normalise, DEFAULT_SETTINGS, normaliseOsc, OSC_DEFAULTS, oscChanged } from '../src/core/settings.js';
@@ -487,6 +488,137 @@ test('the listener stops cleanly, so nothing keeps the process alive', async () 
   /* Stopping twice must not throw: `closeRelays` calls it, and so does the
      caller, and neither knows about the other. */
   await osc.stop();
+});
+
+/*
+ * 2026-12-13, first enable on a show machine: the bind failed with
+ * EADDRINUSE, the error handler closed the socket, and `start()` never
+ * settled. The OSC input plugin's apply queue waited on it for ever, so every
+ * later settings change — a different port included — was ignored until LPP
+ * restarted.
+ */
+const holdPort = async () => {
+  /* Bound without SO_REUSEADDR, as another program holding the port would be.
+     Two sockets that both ask for reuse share a port; this one refuses to. */
+  const s = dgram.createSocket({ type: 'udp4', reuseAddr: false });
+  await new Promise((r) => s.bind(0, '127.0.0.1', r));
+  return s;
+};
+
+test('a bind that fails rejects start(), rather than leaving it pending for ever', async () => {
+  const holder = await holdPort();
+  const osc = createOscServer({ port: holder.address().port, address: '127.0.0.1', deviceHost: () => null });
+  try {
+    const outcome = await Promise.race([
+      osc.start().then(() => 'resolved', (err) => err.code),
+      new Promise((r) => setTimeout(() => r('still pending'), 1000))
+    ]);
+    assert.equal(outcome, 'EADDRINUSE');
+    assert.equal(osc.state.listening, false);
+    assert.match(osc.state.lastError, /EADDRINUSE/);
+    await osc.stop();
+  } finally {
+    holder.close();
+  }
+});
+
+test('after a bind that failed, the OSC input plugin still applies the next settings change', async () => {
+  const holder = await holdPort();
+  let settings = { oscEnabled: true, oscPort: holder.address().port, oscBind: '127.0.0.1' };
+  const listeners = [];
+  const disposers = [];
+  const logs = [];
+  let state = null;
+  const ctx = {
+    stream: () => ({ send() {} }),
+    settings: { get: () => settings, onChange: (fn) => listeners.push(fn) },
+    onDispose: (fn) => disposers.push(fn),
+    route: (method, path, fn) => { if (path === '/state') state = () => { let out; fn({}, {}, { json: (code, body) => { out = body; } }); return out; }; },
+    log: (m) => logs.push(m),
+    device: () => null,
+    awj: null,
+    contributions: () => [],
+    use: () => null
+  };
+  try {
+    await Promise.race([activateOscInput(ctx), new Promise((_, rej) => setTimeout(() => rej(new Error('activate never settled')), 1000))]);
+    assert.equal(state().listening, false);
+    assert.ok(logs.some((l) => /could not start: .*EADDRINUSE/.test(l)), logs.join('\n'));
+
+    /* The operator picks another port. This is the change that used to be ignored. */
+    settings = { ...settings, oscPort: 0 };
+    for (const fn of listeners) await fn(settings, settings);
+    await Promise.race([
+      (async () => { while (!state().listening) await new Promise((r) => setTimeout(r, 10)); })(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('the change was ignored')), 1000))
+    ]);
+    assert.notEqual(state().port, holder.address().port);
+  } finally {
+    for (const fn of disposers) await fn();
+    holder.close();
+  }
+});
+
+/*
+ * The listener writes to a Midra over AWJ, and a Midra accepts a take to a
+ * screen that is disabled in its applied preconfig — on 2026-12-13 a Pulse
+ * 4K then stuck that screen mid-transition until a reboot. So the listener
+ * asks first, and refuses on an explicit no.
+ */
+function midraWith({ enabled = {}, auxModes = {} } = {}) {
+  const said = [];
+  const awj = async (messages) => {
+    said.push(...messages);
+    return messages.map((m) => {
+      if (m.op !== 'get') return { path: m.path, value: null };
+      if (m.path.endsWith('@props/platformLabel')) return { path: m.path, value: 'Pulse 4K' };
+      let hit = /\$state\/@items\/CURRENT\/\$screen\/@items\/(\d+)\/@props\/enable$/.exec(m.path);
+      if (hit && hit[1] in enabled) return { path: m.path, value: enabled[hit[1]] };
+      hit = /\$state\/@items\/CURRENT\/\$auxiliaryScreen\/@items\/(\d+)\/@props\/mode$/.exec(m.path);
+      if (hit && hit[1] in auxModes) return { path: m.path, value: auxModes[hit[1]] };
+      return { path: '', value: null };
+    });
+  };
+  return { awj, said, writes: () => said.filter((m) => m.op === 'replace') };
+}
+
+test('over OSC, a take or a recall to a destination out of service is refused and not written', async () => {
+  const sw = midraWith({ enabled: { 1: true, 2: false, 3: false }, auxModes: { 1: 'DISABLE' } });
+  const d = createOscDispatcher({ deviceHost: () => '192.0.2.1', awj: sw.awj });
+  for (const address of ['/lp/screen/2/take', '/lp/screen/3/cut', '/lp/screen/2/memory/3/recall', '/lp/aux/1/take']) {
+    const answer = await d.dispatch({ address, args: [1], types: 'i' });
+    assert.match(answer.error || '', /(S2|S3|A1) is not in service on this switcher/, address);
+  }
+  assert.equal(sw.writes().length, 0, 'nothing was written');
+  const ok = await d.dispatch({ address: '/lp/screen/1/take', args: [1], types: 'i' });
+  assert.equal(ok.error, undefined, ok.error);
+  assert.equal(sw.writes().length, 1);
+});
+
+test('the in-service probe reads the applied preconfig on a Midra, and asks once in a while, not per packet', async () => {
+  const sw = midraWith({ enabled: { 1: true } });
+  const d = createOscDispatcher({ deviceHost: () => '192.0.2.1', awj: sw.awj });
+  await d.dispatch({ address: '/lp/screen/1/take', args: [1], types: 'i' });
+  await d.dispatch({ address: '/lp/screen/1/take', args: [1], types: 'i' });
+  const probes = sw.said.filter((m) => m.op === 'get' && m.path.includes('CURRENT'));
+  assert.deepEqual(probes.map((m) => m.path), ['DeviceObject/preconfig/status/$state/@items/CURRENT/$screen/@items/1/@props/enable']);
+});
+
+test('a switcher that does not answer the probe is not refused on a guess', async () => {
+  const sw = midraWith();
+  const d = createOscDispatcher({ deviceHost: () => '192.0.2.1', awj: sw.awj });
+  const answer = await d.dispatch({ address: '/lp/screen/2/take', args: [1], types: 'i' });
+  assert.equal(answer.error, undefined, answer.error);
+});
+
+test('the destination an address acts on; a memory\'s label and delete are the bank\'s', () => {
+  assert.equal(destinationOf('/lp/screen/2/take'), 'S2');
+  assert.equal(destinationOf('/lp/aux/1/memory/4/recall'), 'A1');
+  assert.equal(destinationOf('/lp/screen/1/preset/a/layer/1/opacity'), 'S1');
+  assert.equal(destinationOf('/lp/screen/2/memory/5/label'), null);
+  assert.equal(destinationOf('/lp/screen/2/memory/5/delete'), null);
+  assert.equal(destinationOf('/lp/master/memory/1/recall'), null);
+  assert.equal(destinationOf('/lp/matrix/1/route'), null);
 });
 
 /* ============================================================== settings == */

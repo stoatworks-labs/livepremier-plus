@@ -208,10 +208,18 @@ export function createVariables({ store, load, save, log = {}, now = () => Date.
     /**
      * Give `@name` a new definition, adding it when there is none — what the
      * Control API's `variables.set` does. A sentence when refused, else null.
+     *
+     * A `null` value deletes the variable (and is no error when there is
+     * none). Until 2026-12-13 it was kept as the text "null", which never
+     * evaluates — a broken row instead of no row.
      */
     define(name, value) {
       const bare = String(name ?? '').trim().replace(/^@/, '');
       const row = doc.variables.find((v) => v.name.toLowerCase() === bare.toLowerCase());
+      if (value === null) {
+        if (row) remove(row.id);
+        return null;
+      }
       if (row) return update(row.id, { value });
       const added = add({ name: bare, value });
       return added.error || null;

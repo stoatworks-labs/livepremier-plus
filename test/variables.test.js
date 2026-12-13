@@ -333,6 +333,22 @@ test('the service loads, adds, renames with references, removes, and saves the d
   assert.ok(heard >= 4);
 });
 
+test('define(name, null) deletes the variable rather than keeping a broken one', async () => {
+  const { v, saved } = serviceOver(nlc(), { variables: [{ id: 'g', name: 'gap', value: '40' }, { id: 'k', name: 'keep', value: '2' }] });
+  await v.start();
+  assert.equal(v.service.define('@gap', null), null);
+  assert.equal(v.service.resolve('@gap'), undefined, 'gone, not "unexpected character"');
+  assert.deepEqual(v.definitions().map((d) => d.name), ['keep']);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(saved[saved.length - 1].variables.map((d) => d.name), ['keep']);
+  /* Deleting one that is not there is not an error, and adds nothing. */
+  assert.equal(v.service.define('nope', null), null);
+  assert.deepEqual(v.definitions().map((d) => d.name), ['keep']);
+  /* A value still defines. */
+  assert.equal(v.service.define('gap', '41'), null);
+  assert.deepEqual(v.service.resolve('@gap'), { ok: true, value: 41 });
+});
+
 test('the service resolves and evaluates for the Console and the fields', async () => {
   const { v } = serviceOver(nlc(), { variables: [{ name: 'gap', value: '40' }] });
   await v.start();

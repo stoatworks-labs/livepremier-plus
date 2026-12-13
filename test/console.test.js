@@ -98,6 +98,59 @@ test('a refusal is a log row, not a write', () => {
   assert.equal(sent.length, 0);
 });
 
+/*
+ * 2026-12-13, a Pulse 4K on 3.3.10 mid-show: screens 2-4 disabled in the
+ * applied preconfig, and the Console sent a Recall and a Take to Screen 2 and
+ * a Take to Screen 3 anyway. The device accepted them and both screens stuck
+ * mid-transition until a reboot. In this capture S1 and S2 are in service and
+ * S3, S4 and every aux are not.
+ */
+test('a line for a destination that is not in service is refused, and nothing is sent', () => {
+  const { sent, type, panel } = consoleOver(hydrated('midra-3.2.29-pulse4k.json'));
+  for (const line of ['Take Screen 3', 'Recall Screen 3 Memory 9', 'Store Screen 4 Memory 5', 'Set Screen 3 Layer 1 Opacity 128', 'Recall Aux 1 Memory 1']) {
+    const row = type(line);
+    assert.equal(row.kind, 'error', `${line}: ${row.detail}`);
+    assert.match(row.detail, /(S3|S4|A1) is not in service on this switcher/, line);
+  }
+  /* One destination out of service refuses the whole line, not half of it. */
+  const both = type('Take Screen 2 + 3');
+  assert.equal(both.kind, 'error');
+  assert.match(both.detail, /^S3 is not in service/);
+  assert.equal(sent.length, 0);
+  /* Said before Enter, too. */
+  panel.preview('Take Screen 3');
+  assert.match(panel.state.error, /S3 is not in service/);
+  /* The screens in service are untouched by any of this. */
+  assert.equal(type('Take Screen 1 + 2').kind, 'ok');
+  assert.equal(sent.length, 2);
+});
+
+test('the sticky scope is checked like a line\'s own targets', () => {
+  const sent = [];
+  const session = { store: hydrated('midra-3.2.29-pulse4k.json'), state: 'live', send: (m) => { sent.push(m); return true; } };
+  const panel = createConsolePanel({ session, onRefresh: () => {}, popoutEnabled: false, stickyScope: true });
+  const type = (line) => { panel.state.line = line; panel.execute(); return panel.state.log[0]; };
+  assert.equal(type('Select Screen 3').kind, 'ok');
+  const row = type('Take');
+  assert.equal(row.kind, 'error', row.detail);
+  assert.match(row.detail, /S3 is not in service/);
+  assert.equal(sent.length, 0);
+});
+
+test('a recall of an empty memory is refused; a stored one goes', () => {
+  const { sent, type, panel } = consoleOver(hydrated('midra-3.2.29-pulse4k.json'));
+  const row = type('Recall Screen 1 Memory 3');
+  assert.equal(row.kind, 'error', row.detail);
+  assert.match(row.detail, /Memory 3 is empty/);
+  assert.equal(sent.length, 0);
+  panel.preview('Recall Screen 1 Memory 3');
+  assert.match(panel.state.error, /Memory 3 is empty/);
+  assert.equal(type('Recall Screen 1 Memory 9').kind, 'ok');
+  assert.equal(sent.length, 1);
+  /* A store into an empty slot is what empty slots are for. */
+  assert.equal(type('Store Screen 1 Memory 3').kind, 'ok');
+});
+
 test('before the store has arrived, a Set is refused for the right reason', () => {
   const { sent, type } = consoleOver(new DeviceStore());
   const row = type('Set Screen 1 Layer 1 Opacity 128');

@@ -194,6 +194,34 @@ test('switching a plugin off takes down its routes, streams and sockets at once;
   });
 });
 
+/*
+ * Two saves close together used to run two syncs side by side, and a plugin
+ * switched on by both was started twice — `on` only turns true once
+ * `activate` resolves. The first life was never disposed: for OSC input, a
+ * second UDP socket on the port that went on firing takes after the plugin
+ * was switched off (2026-12-13).
+ */
+test('two saves at once start a plugin once, and switching it off stops every life it had', async () => {
+  globalThis.__slow = { starts: 0, stops: 0 };
+  const tree = {
+    slow: {
+      'server.js': `
+        export default async function activate(ctx) {
+          globalThis.__slow.starts++;
+          ctx.onDispose(() => { globalThis.__slow.stops++; });
+          await new Promise((r) => setTimeout(r, 30));
+        }`
+    }
+  };
+  await withHost({ tree, manifests: [manifest({ id: 'slow' })], settings: { plugins: { slow: { enabled: false } } } }, async ({ host, schemas }) => {
+    const on = normaliseSettings({ plugins: { slow: { enabled: true } } }, schemas);
+    await Promise.all([host.sync(on), host.sync(on)]);
+    assert.equal(globalThis.__slow.starts, 1, 'started once');
+    await host.sync(normaliseSettings({ plugins: { slow: { enabled: false } } }, schemas));
+    assert.equal(globalThis.__slow.stops, globalThis.__slow.starts, 'every start was disposed');
+  });
+});
+
 test('a plugin that throws while starting is marked failed, and the rest of the app carries on', async () => {
   globalThis.__flaky = 0;
   const tree = {

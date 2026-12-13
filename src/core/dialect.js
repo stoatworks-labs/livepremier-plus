@@ -173,6 +173,23 @@ export const NLC = {
   takeControl: (id, prop) => [ROOT, 'screenAuxGroupList', 'items', id, 'control', 'pp', prop],
   takeStatus: (id, prop) => [ROOT, 'screenAuxGroupList', 'items', id, 'status', 'pp', prop],
 
+  /**
+   * How to ask the device, over AWJ, whether a destination is in service —
+   * for a process with no store mirror (the OSC input). The same rule as
+   * `destinations()`: the group's `isUsed`, or a `mode` other than DISABLED.
+   * `inService` answers null when the device said nothing it can judge.
+   */
+  serviceProbe(id) {
+    return {
+      paths: [this.takeStatus(id, 'isUsed'), [ROOT, this.listNameFor(id), 'items', id, 'status', 'pp', 'mode']],
+      inService([isUsed, mode]) {
+        if (isUsed === true || (typeof mode === 'string' && mode !== 'DISABLED')) return true;
+        if (isUsed === false || mode === 'DISABLED') return false;
+        return null;
+      }
+    };
+  },
+
   /** A destination's canvas, `sizeH` or `sizeV` in pixels — what `destinations` reads as `canvas`. */
   canvasSize: (id, prop) => [ROOT, NLC.listNameFor(id), 'items', id, 'status', 'size', 'pp', prop],
 
@@ -858,6 +875,28 @@ export const MNG = {
   takeStatus(id, prop) {
     const s = this.split(id) || { list: 'screenList', key: String(id) };
     return [ROOT, 'transition', s.list, 'items', s.key, 'status', 'pp', prop];
+  },
+
+  /**
+   * How to ask the device, over AWJ, whether a destination is in service:
+   * the applied preconfig, as `destinations()` reads it. ⚠️ Not `isUsed` on
+   * the transition node — a Pulse 4K accepted a take to a disabled screen
+   * and stuck mid-transition until a reboot (2026-12-13). Null when the
+   * device said nothing it can judge.
+   */
+  serviceProbe(id) {
+    const s = this.split(id);
+    if (!s) return null;
+    if (s.kind === 'screen') {
+      return {
+        paths: [[...CURRENT, 'screenList', 'items', s.key, 'pp', 'enable']],
+        inService: ([enable]) => (typeof enable === 'boolean' ? enable : null)
+      };
+    }
+    return {
+      paths: [[...CURRENT, 'auxiliaryScreenList', 'items', s.key, 'pp', 'mode']],
+      inService: ([mode]) => (typeof mode === 'string' && mode !== '' ? mode !== 'DISABLE' : null)
+    };
   },
 
   /** A screen's canvas, `sizeH` or `sizeV`; an aux has no canvas node here. */

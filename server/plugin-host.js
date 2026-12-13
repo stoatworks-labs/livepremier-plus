@@ -615,8 +615,24 @@ export async function createPluginHost({
    * or the one just saved. Stops first, dependants before what they depend on,
    * then starts in the other order, then tells the plugins that stayed on about
    * any change to their own settings.
+   *
+   * **One at a time.** Two saves close together (a checkbox and a field's
+   * blur, two surfaces at once) used to run two of these side by side, and a
+   * plugin switched on by both was started twice: `r.on` only turns true once
+   * `activate` has resolved, so the second sync saw it off too. The first
+   * instance's scope was then overwritten and never disposed — for OSC input,
+   * a second UDP socket on the same port that went on receiving and firing
+   * takes after the plugin was switched off (found 2026-12-13, chasing an
+   * EADDRINUSE on a Pulse 4K show). Each sync now waits for the one before.
    */
-  async function sync(next) {
+  let syncing = Promise.resolve();
+  function sync(next) {
+    const run = syncing.then(() => syncNow(next));
+    syncing = run.catch(() => {});
+    return run;
+  }
+
+  async function syncNow(next) {
     const prev = settings;
     settings = next;
     const order = startOrder();

@@ -66,6 +66,8 @@ import dgram from 'node:dgram';
 import { resolveOsc, LIVEPREMIER, MIDRA } from '../src/vendor/mynah-lang.mjs';
 import { oscAddressFor } from '../src/core/contributions.js';
 import { paramsFor } from '../src/core/osc-dictionary.js';
+import { NLC, MNG } from '../src/core/dialect.js';
+import { toAwj } from '../src/core/paths.js';
 import { exchange, AWJ_PORT } from './awj.js';
 
 export const DEFAULT_OSC_PORT = 8000;
@@ -151,6 +153,21 @@ export function decode(buf) {
 /* --------------------------------------------------------------- dispatch */
 
 /**
+ * The screen or aux an address acts on, as `S2` / `A1`, or null.
+ *
+ * A memory's label and delete are the bank's business, not the
+ * destination's — `/lp/screen/2/memory/5/label` names screen 2 only because
+ * that is where the address space keeps memories — so they are not asked
+ * about.
+ */
+export function destinationOf(address) {
+  const m = /^\/lp\/(screen|aux)\/(\d+)(\/.*)?$/.exec(String(address || ''));
+  if (!m) return null;
+  if (/^\/memory\/[^/]+\/(label|delete)\/?$/.test(m[3] || '')) return null;
+  return `${m[1] === 'aux' ? 'A' : 'S'}${Number(m[2])}`;
+}
+
+/**
  * What one decoded message does, from address to switcher write — the path a
  * UDP packet takes, for anything else in this process that has an OSC message
  * in hand. The grandMA3 plugin is one: it turns a desk's playback feedback
@@ -215,6 +232,38 @@ export function createOscDispatcher({
     onPlatform(platform.name);
     log(`OSC: ${host} is ${platform.name} (${(nlc || mng).value}) — addresses resolve for it`);
     return platform;
+  }
+
+  /*
+   * Whether a destination is in service, asked of the switcher.
+   *
+   * A Midra has four screens and four auxes whether or not any are set up,
+   * and it accepts a take or a recall to one that is not: on 2026-12-13 a
+   * Pulse 4K (3.3.10) with screens 2-4 disabled in its applied preconfig did
+   * exactly that from the Console, and both screens stuck mid-transition
+   * until a reboot. This process holds no store, so it asks — one AWJ get,
+   * remembered for a couple of seconds so a fader's stream does not pay a
+   * round trip per packet. Only an explicit "no" refuses: a device that does
+   * not answer the path is let through as before, rather than guessed at.
+   */
+  const SERVICE_TTL_MS = 2000;
+  const service = new Map();
+  async function inService(host, platform, id) {
+    const key = `${host}|${id}`;
+    const hit = service.get(key);
+    if (hit && Date.now() - hit.at < SERVICE_TTL_MS) return hit.verdict;
+    const dialect = platform === MIDRA ? MNG : NLC;
+    const probe = dialect.serviceProbe(id);
+    if (!probe) return null;
+    const paths = probe.paths.map(toAwj);
+    const replies = await talk(host, paths.map((path) => ({ op: 'get', path })));
+    const values = paths.map((path) => {
+      const r = replies.find((x) => x.path === path);
+      return r ? r.value : undefined;
+    });
+    const verdict = probe.inService(values);
+    service.set(key, { at: Date.now(), verdict });
+    return verdict;
   }
 
   async function dispatch(msg) {
@@ -315,6 +364,18 @@ export function createOscDispatcher({
          something correctly ignored still shows up when someone is wondering
          why nothing happened. */
       return { ...seen, summary: resolved.summary, writes: 0 };
+    }
+
+    /* Not to a destination the switcher has out of service — see `inService`. */
+    const dest = destinationOf(msg.address);
+    if (dest) {
+      let verdict;
+      try {
+        verdict = await inService(host, platform, dest);
+      } catch (err) {
+        return { ...seen, error: `could not ask ${host} whether ${dest} is in service: ${err.message}` };
+      }
+      if (verdict === false) return { ...seen, error: `${dest} is not in service on this switcher — not sent` };
     }
 
     try {
@@ -438,9 +499,19 @@ export function createOscServer({
   return {
     state,
 
+    /**
+     * Bind, and settle either way. A bind that fails (EADDRINUSE, EACCES, an
+     * address this machine does not have) rejects with the socket's own
+     * error — until 2026-12-13 it was reported only through `state` and the
+     * promise never settled, which wedged the OSC input plugin's apply queue:
+     * every later settings change waited behind it until LPP restarted.
+     */
     start() {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
+        const failed = (err) => reject(err);
+        socket.once('error', failed);
         socket.bind(port, address, () => {
+          socket.off('error', failed);
           state.listening = true;
           state.lastError = null;
           /* The bound port, not the requested one. They differ when 0 was

@@ -89,6 +89,7 @@ import {
 import { variablesIn } from '../../src/core/expr.js';
 import { PARAMS, paramsFor, mynahPlatform } from '../../src/core/osc-dictionary.js';
 import { presetBanks, listDestinations } from '../../src/core/screens.js';
+import { bankFor, listSlots } from '../../src/core/memories.js';
 import { dialectFor } from '../../src/core/dialect.js';
 import { DEFAULT_SETTINGS } from '../../src/core/settings.js';
 import { oscAddressFor } from '../../src/core/contributions.js';
@@ -151,6 +152,78 @@ export function reachesProgram(result, body, ctx = {}) {
   const cmd = parsed.command;
   if (cmd.audio) return true;
   return (cmd.fn === 'Recall' || cmd.fn === 'Set') && cmd.mode === 'PROGRAM';
+}
+
+/** The mynah functions that put something on, or take something off, a destination. */
+const GUARDED = new Set(['Recall', 'Take', 'Set', 'Store']);
+
+/**
+ * Why a compiled line must not be sent, or null when it may.
+ *
+ * Two things the compiler cannot know and the store can:
+ *
+ * - **A destination that is not in service.** A Midra has four screens and
+ *   four auxes whether or not any are set up, so mynah compiles `Take
+ *   Screen 2` for every one of them. On 2026-12-13 a Pulse 4K (3.3.10) with
+ *   screens 2-4 disabled in its applied preconfig accepted a Recall and a
+ *   Take to Screen 2 and a Take to Screen 3, and both screens stuck
+ *   mid-transition until a reboot. `isUsed` is the dialect's word for it,
+ *   and the Variables plugin already refuses `$S2…` in the same words.
+ * - **A recall of an empty memory.** `status/pp/isValid` false is the
+ *   device saying nothing was saved there; the Memories panel already
+ *   disables Recall for it.
+ *
+ * Only what the store has reported is refused: a destination or slot it has
+ * not heard of is let through, as before, rather than guessed at. Mynah lines
+ * only — the raw languages are paths, and a path into the preconfig is how a
+ * screen gets switched on in the first place.
+ */
+export function refusal(result, body, ctx = {}, store = null) {
+  if (!store || !result || result.ok === false || result.language !== 'mynah') return null;
+  if (!GUARDED.has(result.fn)) return null;
+  let parsed;
+  try { parsed = parse(body, { platform: ctx.platform, vars: ctx.vars }); } catch { return null; }
+  if (!parsed || !parsed.ok) return null;
+  const cmd = parsed.command;
+  if (cmd.audio) return null;
+  const scope = cmd.scope || {};
+
+  /* The targets as mynah resolves them: the line's own, else the sticky scope. */
+  let targets = [
+    ...((scope.screens && scope.screens.values) || []).map((n) => ({ kind: 'screen', n })),
+    ...((scope.auxes && scope.auxes.values) || []).map((n) => ({ kind: 'aux', n }))
+  ];
+  if (!targets.length && ctx.selection && Array.isArray(ctx.selection.targets)) targets = ctx.selection.targets;
+  const idOf = (t) => `${t.kind === 'aux' ? 'A' : 'S'}${t.n}`;
+
+  const dests = listDestinations(store, { includeUnused: true });
+  const off = targets.map(idOf).filter((id) => {
+    const d = dests.find((x) => x.id === id);
+    return d && !d.isUsed;
+  });
+  if (off.length) {
+    return `${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} not in service on this switcher — not sent`;
+  }
+
+  if (result.fn === 'Recall' && cmd.memory !== undefined) {
+    const empty = (kind) => {
+      const slot = listSlots(store, kind).find((s) => s.slot === Number(cmd.memory));
+      return !!slot && !slot.isValid;
+    };
+    if (scope.master) {
+      if (empty('master')) return `Master memory ${cmd.memory} is empty — nothing to recall, not sent`;
+      return null;
+    }
+    const kinds = new Set(targets.map((t) => (
+      scope.layers ? 'layer' : (t.kind === 'aux' && bankFor('aux', store) ? 'aux' : 'screen'))));
+    for (const kind of kinds) {
+      if (empty(kind)) {
+        const bank = kind === 'screen' ? '' : `${kind[0].toUpperCase()}${kind.slice(1)} `;
+        return `${bank}Memory ${cmd.memory} is empty — nothing to recall, not sent`;
+      }
+    }
+  }
+  return null;
 }
 
 /**
@@ -387,6 +460,10 @@ export function createConsolePanel({
       program: reachesProgram(result, head.body, ctx)
     };
 
+    /* Said before Enter: the same refusal Enter would meet. */
+    const why = refusal(result, head.body, ctx, session.store);
+    if (why) state.error = why;
+
     /* Said before Enter, because the alternative is a command that appears to
        run and then reports nothing back. */
     if (result.reads.length > 0 && result.ops.length === 0) {
@@ -470,7 +547,8 @@ export function createConsolePanel({
     }
 
     let result;
-    try { result = run(text, runContext()); } catch (err) {
+    const ctx = runContext();
+    try { result = run(text, ctx); } catch (err) {
       note('error', text, err.message);
       return;
     }
@@ -480,6 +558,14 @@ export function createConsolePanel({
     }
 
     const label = LANGUAGE_LABELS[result.language] || result.language;
+
+    /* A destination out of service, or an empty memory: refused here, not
+       left to the device, which accepts both — see `refusal`. */
+    const why = refusal(result, declared(text).body, ctx, session.store);
+    if (why) {
+      note('error', text, why, label);
+      return;
+    }
     const ops = result.ops || [];
     const reads = result.reads || [];
 
