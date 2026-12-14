@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XML (add-in only) manifest — the shape with the longest-standing support on
+  PowerPoint for Mac. Hosts: PowerPoint 2016+/Windows, 2019+/Mac, web,
+  Microsoft 365.
+
+  THE PANE IS SERVED BY LIVEPREMIER PLUS, not hosted. Every URL here points at
+  http://localhost:8536/__lpp/plugins/slide-sender/pane/ — LivePremier Plus on
+  its default port, which copies this build into its Slide Sender plugin
+  (scripts/export-to-lpp.sh) and serves this file at
+  /__lpp/slide-sender/manifest.xml with the port it really answers on.
+
+  Plain http, on purpose: PowerPoint for Mac's WebKit refuses every request
+  from an HTTPS pane to http://localhost, and the switcher can only be reached
+  through LivePremier Plus on this computer. PowerPoint for Mac does load a
+  pane from http://localhost. scripts/sideload-mac.sh (with its dev switch) points it at the
+  vite dev server instead, and test/manifest.test.ts keeps every URL here on
+  LivePremier Plus's.
+
+  No <Requirements>: the pane checks PowerPointApi at runtime. Sending needs
+  1.8 (Slide.getImageAsBase64) or falls back to PowerPoint's PDF; resizing the
+  open deck needs 1.10 (pageSetup); a new deck at a size needs 1.1.
+
+  <Version> is the MANIFEST version, not the release version.
+-->
+<OfficeApp
+  xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+  xsi:type="TaskPaneApp">
+  <Id>c83b8464-f042-4759-8057-78623fa5ccde</Id>
+  <Version>1.0.0</Version>
+  <ProviderName>Stoatworks</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Slide Sender" />
+  <Description DefaultValue="Send slides straight to an Analog Way switcher — into its image library, a still or a Foreground or Background Image — and make decks at the exact sizes its screens and outputs draw. Works through LivePremier Plus." />
+  <IconUrl DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/icons/icon-32.png" />
+  <HighResolutionIconUrl DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/icons/icon-80.png" />
+  <SupportUrl DefaultValue="https://github.com/stoatworks-labs/pptx-slide-sender-addin" />
+  <Hosts>
+    <Host Name="Presentation" />
+  </Hosts>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/taskpane.html" />
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Presentation">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="getStarted.title" />
+            <Description resid="getStarted.desc" />
+            <LearnMoreUrl resid="url.support" />
+          </GetStarted>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="ssend.group">
+                <Label resid="group.label" />
+                <Icon>
+                  <bt:Image size="16" resid="icon.16" />
+                  <bt:Image size="32" resid="icon.32" />
+                  <bt:Image size="80" resid="icon.80" />
+                </Icon>
+                <Control xsi:type="Button" id="ssend.open">
+                  <Label resid="open.label" />
+                  <Supertip>
+                    <Title resid="open.label" />
+                    <Description resid="open.desc" />
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="icon.16" />
+                    <bt:Image size="32" resid="icon.32" />
+                    <bt:Image size="80" resid="icon.80" />
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>ssend.taskpane</TaskpaneId>
+                    <SourceLocation resid="url.taskpane" />
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="icon.16" DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/icons/icon-16.png" />
+        <bt:Image id="icon.32" DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/icons/icon-32.png" />
+        <bt:Image id="icon.80" DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/icons/icon-80.png" />
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="url.taskpane" DefaultValue="http://localhost:8536/__lpp/plugins/slide-sender/pane/taskpane.html" />
+        <bt:Url id="url.support" DefaultValue="https://github.com/stoatworks-labs/pptx-slide-sender-addin" />
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="group.label" DefaultValue="Switcher" />
+        <bt:String id="open.label" DefaultValue="Slide Sender" />
+        <bt:String id="getStarted.title" DefaultValue="Slide Sender is ready" />
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="open.desc" DefaultValue="Send slides to an Analog Way switcher, and size decks to its screens." />
+        <bt:String id="getStarted.desc" DefaultValue="Open Slide Sender from the Home tab. It needs LivePremier Plus running on this computer, with its Slide Sender plugin switched on." />
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

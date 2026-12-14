@@ -1525,6 +1525,39 @@ has the detail.
 > slicer the same day, with Keynote closed and with another deck open in it; Keynote 14 on its own
 > hasn't been tried.
 
+## Slide Sender — preview
+
+A **PowerPoint add-in** that sends slides to the switcher, served by this app. Switch the
+**Slide Sender** plugin on in Preconfig ▸ LivePremier Plus → Plugins (it starts off, because it
+uploads into the image library and points stills and frames at what it uploaded). Then download
+its manifest from `http://localhost:8536/__lpp/slide-sender/manifest.xml` (your port, if it isn't
+8536) and sideload it into PowerPoint. On a Mac that means putting it in
+`~/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef/` and reopening PowerPoint.
+The add-in's build lives in `plugins/slide-sender/pane/` (its source is the separate
+pptx-slide-sender-addin project), so the pane always matches this app's routes.
+
+The pane lists every screen and aux canvas, and the outputs on each, at their exact pixel size.
+It sets the open deck to one of those shapes or opens a new deck at it. It sends the current,
+selected or every slide as a PNG at that exact size, to any of these:
+
+- the **image library**;
+- a **still** (LivePremier, Aquilon);
+- a **Foreground or Background Image** (Midra 4K, Alta 4K, Pulse 4K).
+
+The background can be transparent. Nothing on program is touched. A still or frame is filled
+only if it is empty or shows a picture this plugin sent, and the old picture is swapped out
+without a blank and then deleted. On a Midra the switcher picks the library slot, so an upload
+that would land in an empty slot some frame points at is refused.
+
+PowerPoint loads the pane from `http://localhost` because it has to. On a Mac, PowerPoint's
+WebKit refuses every call from an HTTPS pane to `http://localhost`, so a hosted pane couldn't
+reach this app. Served from here, the pane and the plugin's routes are one origin.
+
+> ⚠️ **Preview: run on the simulators only.** From PowerPoint for Mac against the Midra 4K
+> simulator: sizes, resizing the deck, a new deck, library sends and transparency. Still and
+> Foreground Image sends were run through the plugin against the LivePremier and Midra 4K
+> simulators. Never against a real switcher; Windows PowerPoint is untested.
+
 ## Timer Image — preview
 
 **PLUS ▸ Timer Image**, on a Midra 4K or Alta 4K, once it's switched on in Preconfig ▸

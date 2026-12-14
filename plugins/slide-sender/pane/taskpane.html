@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slide Sender</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <script type="module" crossorigin src="./assets/taskpane-BjT6FAmz.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/taskpane-Cx3x8DZZ.css">
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <h1>Slide Sender</h1>
+        <span class="ver" id="version"></span>
+      </div>
+      <p class="deck" id="deck">Waiting for PowerPoint…</p>
+      <p class="host" id="host"></p>
+    </header>
+
+    <section class="block" aria-labelledby="h-switcher">
+      <h2 id="h-switcher">Switcher</h2>
+      <div class="opt">
+        <label for="address">LivePremier Plus</label>
+        <div class="presetbar">
+          <input type="text" id="address" spellcheck="false" autocomplete="off" aria-describedby="address-help" />
+          <button type="button" id="connect">Connect</button>
+        </div>
+      </div>
+      <p class="hint" id="address-help">Slides go to the switcher through LivePremier Plus on this computer, with its <b>Slide Sender</b> plugin switched on.</p>
+      <p class="status" id="link" aria-live="polite"></p>
+    </section>
+
+    <section class="block" id="sizes-block" aria-labelledby="h-sizes" hidden>
+      <h2 id="h-sizes">Sizes</h2>
+      <p class="hint">The switcher's canvases and the outputs on them. Pick one to design at.</p>
+      <div id="sizes" role="radiogroup" aria-labelledby="h-sizes"></div>
+      <p class="status" id="fit" aria-live="polite"></p>
+      <div class="row buttons">
+        <button type="button" id="resize" disabled>Set this deck to it</button>
+        <button type="button" class="ghost" id="new-deck" disabled>New deck at this size</button>
+      </div>
+      <p class="hint" id="resize-help"></p>
+    </section>
+
+    <section class="block" id="send-block" aria-labelledby="h-send" hidden>
+      <h2 id="h-send">Send</h2>
+      <div class="opt">
+        <label for="place">To</label>
+        <select id="place"></select>
+      </div>
+      <p class="hint" id="place-help"></p>
+      <div class="seg" role="radiogroup" aria-label="Which slides">
+        <label><input type="radio" name="scope" value="current" checked /> <span>This slide</span></label>
+        <label><input type="radio" name="scope" value="selected" /> <span>Selected</span></label>
+        <label><input type="radio" name="scope" value="all" /> <span>All</span></label>
+      </div>
+      <div class="opt">
+        <label for="picsize">Picture size</label>
+        <select id="picsize"></select>
+      </div>
+      <label class="check"><input type="checkbox" id="transparent" /> Transparent background</label>
+      <label class="check sub" id="master-wrap" hidden><input type="checkbox" id="master" checked /> Keep the layout's logos and bars</label>
+      <p class="hint" id="transparent-help" hidden>The slide's background is left out, for a Foreground Image or a key. PowerPoint draws the slide twice, on black and on white, to work out what is see-through.</p>
+    </section>
+
+    <div id="result" class="card" hidden aria-live="polite"></div>
+
+    <footer class="dock">
+      <div class="progress" id="progress" hidden><div class="bar" id="bar"></div></div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <button type="button" id="send" disabled>Send</button>
+    </footer>
+
+    <p class="small foot">
+      <a href="https://github.com/stoatworks-labs/pptx-slide-sender-addin" target="_blank" rel="noopener">Source &amp; issues</a>
+      · Slides go only to LivePremier Plus and on to your switcher. Never onto anything on program.
+    </p>
+
+  </body>
+</html>

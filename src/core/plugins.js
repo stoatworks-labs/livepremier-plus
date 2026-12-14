@@ -543,6 +543,16 @@ export const BUILTINS = [
     client: 'client.js'
   },
   {
+    id: 'slide-sender',
+    name: 'Slide Sender',
+    where: '/__lpp/slide-sender/manifest.xml (the PowerPoint add-in: download it and sideload it)',
+    description: 'Lets the Slide Sender add-in in PowerPoint read the switcher’s screen, aux and output sizes, so a deck can be made at exactly the size the switcher draws, and send a slide as a picture: into the image library, and onto a still (LivePremier) or a Foreground or Background Image (Midra 4K, Alta 4K). Never onto anything on program, and only onto a place that is empty or shows a picture it sent; a replaced picture is swapped without a blank. Serves the add-in itself: download its manifest from this app and sideload it into PowerPoint. Run on the simulators only.',
+    /* Off until it has been: it uploads into the image library and points
+       stills and frames at what it uploaded. */
+    enabledByDefault: false,
+    server: 'server.js'
+  },
+  {
     id: 'bg-slicer',
     name: 'Background Slicer',
     where: 'Sidebar, under PLUS (preview)',

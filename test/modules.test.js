@@ -23,12 +23,16 @@ const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
    touch the DOM at import time either — it waits for `activate`. */
 const plugins = join(dirname(fileURLToPath(import.meta.url)), '..', 'plugins');
 const SKIP = new Set(['main.js', 'loader.js', 'ws-hook.js']);
+/* Folders that are another project's build, served as they are, not modules of
+   this app: the Slide Sender add-in's pane (pptx-slide-sender-addin builds and
+   tests it) runs its page at import. */
+const SKIP_DIRS = new Set([join(plugins, 'slide-sender', 'pane')]);
 
 async function walk(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...await walk(full));
+    if (entry.isDirectory()) { if (!SKIP_DIRS.has(full)) out.push(...await walk(full)); }
     else if (entry.name.endsWith('.js') && !SKIP.has(entry.name)) out.push(full);
   }
   return out;
