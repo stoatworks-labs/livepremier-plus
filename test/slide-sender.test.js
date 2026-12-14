@@ -277,3 +277,15 @@ test('the manifest is served for the port this app answers on', async () => {
     assert.ok(!body.includes('localhost:8536'));
   });
 });
+
+test('the Photoshop panel is served as a .ccx to double-click', async () => {
+  await withServer(async (base) => {
+    const r = await fetch(`${new URL(base).origin}/photoshop.ccx`);
+    if (r.status === 404) return; // the panel is not built into this checkout
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-disposition'), /\.ccx/);
+    const buf = Buffer.from(await r.arrayBuffer());
+    assert.equal(buf.readUInt32LE(0), 0x04034b50); // a zip
+    assert.ok(buf.includes(Buffer.from('manifest.json')));
+  });
+});

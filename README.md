@@ -1558,6 +1558,17 @@ reach this app. Served from here, the pane and the plugin's routes are one origi
 > Foreground Image sends were run through the plugin against the LivePremier and Midra 4K
 > simulators. Never against a real switcher; Windows PowerPoint is untested.
 
+### In Photoshop
+
+The same plugin serves a **Photoshop panel**: download
+`http://localhost:8536/__lpp/slide-sender/photoshop.ccx` and double-click it, and Creative
+Cloud installs it (Plugins ▸ Slide Sender). It lists the same sizes. It makes a new document
+at one of them, or sets the open document's canvas to it, centred and unscaled. It sends the
+document, one artboard or every artboard as an exact-size PNG to the same places, under the
+same rules. The package lives in `plugins/slide-sender/photoshop/` (its source is the separate
+ps-slide-sender project). A UXP panel sends no `Origin`, and its manifest lets it reach only
+`http://localhost` and `127.0.0.1`.
+
 ## Timer Image — preview
 
 **PLUS ▸ Timer Image**, on a Midra 4K or Alta 4K, once it's switched on in Preconfig ▸

@@ -3,6 +3,7 @@
  * asks this app what sizes the switcher draws at and sends it pictures.
  *
  *   GET     /__lpp/slide-sender/manifest.xml          the add-in's manifest, for this port
+ *   GET     /__lpp/slide-sender/photoshop.ccx         the Photoshop panel, to double-click
  *   GET     /__lpp/plugins/slide-sender/pane/…         the add-in's pane (plain files)
  *   GET     /__lpp/slide-sender/api/targets          sizes, library, places
  *   POST    /__lpp/slide-sender/api/send?place=…&stem=…   a PNG in, where it went out
@@ -62,6 +63,13 @@ export const settings = { normalise: normaliseSettings, changed: () => false };
 
 /** The built pane's manifest, as the add-in wrote it: every URL on port 8536. */
 const MANIFEST = fileURLToPath(new URL('./pane/manifest.xml', import.meta.url));
+
+/*
+ * The Photoshop panel (ps-slide-sender), packaged: a UXP plugin bundles its
+ * own files, so this app only hands out the package. The panel sends no
+ * Origin, so the routes below answer it as they answer curl.
+ */
+const CCX = fileURLToPath(new URL('./photoshop/slide-sender.ccx', import.meta.url));
 
 const STORE_TIMEOUT_MS = 30000;
 const UPLOAD_TIMEOUT_MS = 120000;
@@ -224,6 +232,19 @@ export default function activate(ctx, { fetchImpl = fetch, awj = exchange } = {}
     res.writeHead(200, {
       'content-type': 'application/xml; charset=utf-8',
       'content-disposition': 'attachment; filename="slide-sender.xml"',
+      'cache-control': 'no-store'
+    });
+    res.end(body);
+  });
+
+  ctx.route('GET', '/photoshop.ccx', async (req, res) => {
+    let body;
+    try { body = await readFile(CCX); }
+    catch { throw new ctx.HttpError(404, 'the Photoshop panel is not in this build (plugins/slide-sender/photoshop/)'); }
+    res.writeHead(200, {
+      'content-type': 'application/octet-stream',
+      'content-disposition': 'attachment; filename="Slide Sender.ccx"',
+      'content-length': body.length,
       'cache-control': 'no-store'
     });
     res.end(body);
