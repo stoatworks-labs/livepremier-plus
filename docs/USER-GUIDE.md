@@ -102,6 +102,10 @@ than something bolted on.
 - **Maschine MK3** *(preview, off by default)*: a Native Instruments Maschine MK3, plugged into the
   machine this app runs on, driving the switcher with no browser open, its two screens saying what
   every key and knob does. Quit NIHostIntegrationAgent first. Not yet tried on a real panel.
+- **Slide Sender** *(preview, off by default)*: a PowerPoint add-in and a Photoshop panel, both
+  served by this app, that send slides and documents to the switcher as pictures at the exact size
+  it draws. Never onto anything on program. Not yet tried on a real frame. The README has the
+  setup.
 - **Lighting desk control** *(preview, off by default)*: a lighting desk driving the switcher over
   Art-Net or sACN, as it drives a media server: memories, takes, each layer's source and opacity,
   and in the bigger modes its position, size and look. The patch comes as an MVR file, with
@@ -190,6 +194,11 @@ connection of their own when they act, which is worth knowing, because the switc
 > **0.15.0 adds Layer Lock, HyperDecks, the EDID builder, Mosaic inputs, Pixelhue Mapping and the
 > Speed Editor**, all proven on the simulator (and emulated decks and panels) only. None had met
 > real hardware at 0.15.0; the Speed Editor met a real panel in 0.16.0, below.
+>
+> **0.22.0 adds Slide Sender.** It is off until you switch it on. A PowerPoint add-in and a
+> Photoshop panel, both served by this app, send a slide or a document to the switcher as a
+> picture, at the size the switcher draws. It has met Analog Way's simulators only, not a real
+> frame. On a Mac, the tray app now asks for Local Network access when it starts, if it's missing.
 >
 > **0.21.0 remembers the Screens / Aux. filter, and refuses what stuck a Pulse.** The screens and
 > auxes you hide on Screens / Aux. stay hidden across a reload, per switcher (simulator only so
@@ -340,7 +349,7 @@ connection of their own when they act, which is worth knowing, because the switc
 
 ## Feature status
 
-Where each feature stands, as of 0.21.0. Three words, used the same way everywhere:
+Where each feature stands, as of 0.22.0. Three words, used the same way everywhere:
 
 - **Tested**: run on the real hardware it's for (a LivePremier frame, or the panel, network or
   program it talks to), every write read back from the switcher, and it did what this guide
@@ -395,6 +404,7 @@ output: where what you'd see is the point, that's said.
 | Barco EC panel | Preview | A pretend panel only. |
 | ATEM Micro Panel | Preview | A pretend panel only. |
 | X-keys | Preview | A pretend panel against the simulator, and a virtual one through the Linux kernel; its reports checked against recordings of real panels. No real panel yet. |
+| Slide Sender | Preview | PowerPoint for Mac, and the Photoshop panel's routes, against the LivePremier and Midra 4K simulators; no real frame, and not Windows PowerPoint. |
 | Maschine MK3 | Preview | A pretend panel and a pretend switcher only; not yet the simulator. |
 | Lighting desk control | Preview | MagicQ PC and a pretend desk, against the simulator. |
 | grandMA3 | Preview | grandMA3 onPC against the simulator; no wing or desk. |

@@ -323,7 +323,7 @@ most of it: everything bar the VPU Map, Matrix Routing, Audio Matrix, Mosaic inp
 Map and Surfaces, and the pages that hang under Virtual RC400T (MIDI Mapping, Speed Editor, Pixelhue
 Mapping), which that platform's sidebar doesn't have. [Platforms](#platforms) has the detail.
 
-> **Status: field proven, v0.21.0.** [Feature status](docs/USER-GUIDE.md#feature-status) in the
+> **Status: field proven, v0.22.0.** [Feature status](docs/USER-GUIDE.md#feature-status) in the
 > user guide says, feature by feature, what has met real hardware and what hasn't. The panels
 > render inside a real Web RCS session and the
 > device store mirrors live. Both are verified through this proxy against LivePremier Simulator
@@ -457,6 +457,15 @@ Mapping), which that platform's sidebar doesn't have. [Platforms](#platforms) ha
 > things only hardware could show: with *preset toggle* off, a take passes `COPY_FROM_x` after
 > its effect, so the settle is takeTime plus ~250 ms, and `isLoading` is a real 30 ms window
 > where the simulator's is zero. `docs/NOTES.md` has the rest.
+>
+> **0.22.0 (2026-12-22).** One new plugin, a preview and off until you switch it on. **Slide
+> Sender** lets a PowerPoint add-in and a Photoshop panel, both served by this app, read the
+> switcher's screen, aux and output sizes and send a slide or a document as a picture: into the
+> image library, and onto a still (LivePremier) or a Foreground or Background Image (Midra 4K,
+> Alta 4K). It never sends onto anything on program. Tested only on Analog Way's simulators, not a
+> real frame ([Slide Sender](#slide-sender--preview)). On a Mac, the tray app now checks for Local
+> Network access when it starts and asks for it if it is missing; without it, the app can't reach
+> the switcher.
 >
 > **0.21.0 (2026-12-13).** One new plugin, on by default, and fixes from a Pulse 4K field test.
 > **Remembered Screens / Aux. filter**: the screens and auxes you hide with the chips on Screens /
