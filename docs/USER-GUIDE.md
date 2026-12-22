@@ -442,7 +442,10 @@ npm start -- --device 192.168.2.142
 Each has an environment variable too, for a service manager or Docker: `LPP_DEVICE`, `LPP_PORT`,
 `LPP_HOST`, `LPP_DATA`, `LPP_APPLIANCE=1`, `LPP_DEVICES=0` and `LPP_LOG`.
 
-There's a desktop app too: a tray launcher with an interface and port picker.
+There's a desktop app too: a tray launcher with an interface and port picker. On macOS it
+asks for **Local Network** access the first time it opens. Say yes: without it, the app can't
+reach your switcher. If it's off, the app says so when it starts, and you can turn it on in
+System Settings > Privacy & Security > Local Network.
 
 ### Logs, and sending them
 

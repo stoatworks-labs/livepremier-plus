@@ -9,6 +9,10 @@ Download the `.dmg` / `.pkg` / `.exe` / `.deb` / `.rpm` from the repo's
 > **Fully self-contained.** The bundle embeds a Node runtime and the app itself,
 > so nothing needs to be installed on the machine.
 
+On macOS the app asks for **Local Network** access the first time it opens. Say yes: without it,
+the app can't reach your switcher. If it's off, the app says so when it starts, and you can turn
+it on in System Settings > Privacy & Security > Local Network.
+
 ## The one way this launcher differs from the fleet's others
 
 Every other launcher injects a host and a port and is finished. This app also
@@ -21,7 +25,7 @@ re-points at a backup frame far more often than they restart a launcher, and a
 device baked in at process start would mean stopping and restarting the app to
 move. Keeping the launcher's contract to "interface and port" also means this
 shell is the stock one, with no fork to maintain — a copy of
-[av-launcher](https://github.com/stoatworks-labs/av-launcher) at `804555c`
+[av-launcher](https://github.com/stoatworks-labs/av-launcher) at `86f7c69`
 (`src/`, `src-tauri/src/`, `src-tauri/crates/`, `Cargo.lock`).
 
 ## Building

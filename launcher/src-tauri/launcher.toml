@@ -38,6 +38,11 @@ label = "Switcher (optional)"
 type = "text"
 placeholder = "192.168.2.142"
 
+# Checked at launch; macOS asks the first time.
+[[permission]]
+kind = "local-network"
+why = "Without it, LivePremier Plus cannot reach your switcher."
+
 # Palette mirrored from the app's own setup page.
 [app.theme]
 bg = "#0f1114"
